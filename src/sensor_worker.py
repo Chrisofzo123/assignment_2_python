@@ -1,3 +1,8 @@
+import multiprocessing
+import serial
+
+
+
 def lees_pakket(pakket):
     """hier word het pakket uitgelezen en de data teruggegeven
     :param pakket: het pakket dat gelezen moet worden"""
@@ -12,7 +17,11 @@ def lees_pakket(pakket):
 
     inhoud = delen[0]
     checksum = delen[1]
-    checksum = int(checksum, 16)
+
+    try:
+        checksum = int(checksum, 16)
+    except ValueError:
+        return None
     inhoud = inhoud[1:]
     berekende_checksum = 0
 
@@ -28,9 +37,38 @@ def lees_pakket(pakket):
     if len(gegevens) != 4:
         return None
 
-    tijd = int(gegevens[1])
-    adc_waarde = int(gegevens[2])
-    status = int(gegevens[3])
+    try:
+        tijd = int(gegevens[1])
+        adc_waarde = int(gegevens[2])
+        status = int(gegevens[3])
+    except ValueError:
+        return None
 
     return tijd, adc_waarde, status
 
+class SensorWorker(multiprocessing.Process):
+    def __init__(self, poort, wachtrij):
+        super().__init__()
+        self.poort = poort
+        self.wachtrij = wachtrij
+        self.stop_event = multiprocessing.Event()
+    def run(self):
+        seriele_poort = serial.Serial(self.poort, 115200, timeout=1)
+
+        try:
+            while not self.stop_event.is_set():
+                pakket = seriele_poort.readline().decode("utf-8", errors="ignore")
+                resultaat = lees_pakket(pakket)
+
+                if resultaat is None:
+                    continue
+
+                self.wachtrij.put(resultaat)
+
+        finally:
+            seriele_poort.close()
+
+    def stop(self):
+        self.stop_event.set()
+
+    
