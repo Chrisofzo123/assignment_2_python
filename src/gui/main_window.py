@@ -11,6 +11,7 @@ class MainWindow(QMainWindow):
 
         self.processor = processor
         self.logger = DataLogger("metingen.csv")
+        self.logging_actief = False
         self.setWindowTitle("Real-time Pendulum Dashboard")
         self.setMinimumSize(900, 600)
 
@@ -53,6 +54,14 @@ class MainWindow(QMainWindow):
         self.nul_knop.clicked.connect(self.processor.stel_nul_in)
         self.layout.addWidget(self.nul_knop)
 
+        self.logging_start_knop = QPushButton("Start logging")
+        self.logging_start_knop.clicked.connect(self.start_logging)
+        self.layout.addWidget(self.logging_start_knop)
+
+        self.logging_stop_knop = QPushButton("Stop logging")
+        self.logging_stop_knop.clicked.connect(self.stop_logging)
+        self.layout.addWidget(self.logging_stop_knop)
+
 
         self.timer = QTimer()
         self.timer.timeout.connect(self.update_dashboard)
@@ -79,12 +88,19 @@ class MainWindow(QMainWindow):
 
         self.histogram.clear()
         self.histogram.plot(middens, histogram, pen="r", symbol="o")
-        if self.processor.status == "MEASURING":
+        if self.logging_actief and self.processor.nieuwe_meting and self.processor.status == "MEASURING":
             self.logger.voeg_toe(
                 self.processor.tijden[-1],
-                0,
+                self.processor.huidige_adc,
                 self.processor.huidige_hoek,
-                self.processor.status
-        )
+                self.processor.status)
+        self.processor.nieuwe_meting = False
 
+    def start_logging(self):
+        self.logging_actief = True
+        self.logger.gegevens = []
+
+    def stop_logging(self):
+        self.logging_actief = False
+        self.logger.opslaan()
     

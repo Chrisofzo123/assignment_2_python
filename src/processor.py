@@ -7,6 +7,8 @@ class DataProcessor:
         self.status = "IDLE"
         self.offset = 0
         self.huidige_hoek = 0
+        self.huidige_adc = 0
+        self.nieuwe_meting = False
         self.tijden = deque(maxlen=500)
         self.hoeken = deque(maxlen=500)
 
@@ -20,6 +22,8 @@ class DataProcessor:
             return
 
         tijd, adc_waarde, status = self.wachtrij.get()
+        self.huidige_adc = adc_waarde
+        self.nieuwe_meting = True
 
         hoek = self.bereken_hoek(adc_waarde)
 
@@ -51,6 +55,6 @@ class DataProcessor:
 
     def start_kalibratie(self):
         self.status = "CALIBRATING"
-        
+
     def stop_kalibratie(self):
         self.status = "IDLE"
