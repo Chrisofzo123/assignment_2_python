@@ -53,7 +53,11 @@ class SensorWorker(multiprocessing.Process):
         self.wachtrij = wachtrij
         self.stop_event = multiprocessing.Event()
     def run(self):
-        seriele_poort = serial.Serial(self.poort, 115200, timeout=1)
+        try:
+            seriele_poort = serial.Serial(self.poort, 115200, timeout=1)
+        except serial.SerialException:
+            print("Kan seriele poort niet openen")
+            return
 
         try:
             while not self.stop_event.is_set():
