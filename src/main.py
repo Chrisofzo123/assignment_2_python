@@ -1,5 +1,7 @@
+
 import sys
 import multiprocessing
+
 from PyQt6.QtWidgets import QApplication
 
 from sensor_worker import SensorWorker
@@ -7,14 +9,19 @@ from processor import DataProcessor
 from gui.main_window import MainWindow
 
 
+def main():
 
-if __name__ == "__main__":
-    multiprocessing.freeze_support()  
+    multiprocessing.freeze_support()
 
     wachtrij = multiprocessing.Queue()
 
     processor = DataProcessor(wachtrij)
-    worker = SensorWorker("COM3", wachtrij)
+
+    worker = SensorWorker(
+        "COM3",
+        wachtrij
+    )
+
     app = QApplication(sys.argv)
 
     venster = MainWindow(processor)
@@ -24,6 +31,18 @@ if __name__ == "__main__":
 
     try:
         sys.exit(app.exec())
+
     finally:
         worker.stop()
-        worker.join()
+        worker.join(timeout=2)
+
+        if worker.is_alive():
+            worker.terminate()
+            worker.join()
+
+        wachtrij.close()
+        wachtrij.join_thread()
+
+
+if __name__ == "__main__":
+    main()
